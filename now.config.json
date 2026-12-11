@@ -1,0 +1,6 @@
+{
+    "scope": "x_312586_chgimp",
+    "scopeId": "2ea632db9de54561ac65c9d209c178b6",
+    "name": "Change Impact Agent",
+    "tsconfigPath": "./src/server/tsconfig.json"
+}
