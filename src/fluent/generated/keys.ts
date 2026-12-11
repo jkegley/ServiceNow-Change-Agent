@@ -373,6 +373,10 @@ declare global {
                         table: 'sys_script_include'
                         id: '889c157be978411b865ad2d16f5b5b4c'
                     }
+                    'si-ChgImpGates': {
+                        table: 'sys_script_include'
+                        id: '4ff0357f0f264f9ab659941a2d6de4d8'
+                    }
                     'si-ChgImpLLMProvider': {
                         table: 'sys_script_include'
                         id: '815200c21c6f468598422bdd70f75de8'
@@ -388,6 +392,18 @@ declare global {
                     'si-ChgImpServiceResolver': {
                         table: 'sys_script_include'
                         id: '2e75785199e94458838a57237cb3ae6d'
+                    }
+                    'tc-cross-team-answered': {
+                        table: 'sttrm_transition_condition'
+                        id: 'b8fd22f4f88c42c7b3f024148553186e'
+                    }
+                    'tc-impact-approved': {
+                        table: 'sttrm_transition_condition'
+                        id: '63b0577629f441ea9c6606761769b646'
+                    }
+                    'tc-impact-decided': {
+                        table: 'sttrm_transition_condition'
+                        id: '08fecbff272d46f3bb43750feaee152f'
                     }
                     'ua-confirm': {
                         table: 'sys_ui_action'

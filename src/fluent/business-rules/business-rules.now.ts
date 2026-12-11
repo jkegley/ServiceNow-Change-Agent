@@ -11,6 +11,7 @@ export const brRequireCrossTeam = BusinessRule({
     action: ['update'],
     order: 50,
     filterCondition: 'type=normal^stateCHANGESTO-4',
+    active: false, // superseded by change-model transition conditions (src/fluent/change-model)
     script: Now.include('../../scripts/business-rules/require-cross-team.js'),
     description: 'Normal changes must answer "Touches another team?" before entering Assess.',
 })
@@ -48,6 +49,7 @@ export const brGateAuthorize = BusinessRule({
     action: ['update'],
     order: 60,
     filterCondition: 'type=normal^stateCHANGESTO-3',
+    active: false, // superseded by change-model transition conditions (src/fluent/change-model)
     script: Now.include('../../scripts/business-rules/gate-authorize.js'),
     description: 'Phase 2: blocks Authorize while suggestions await owner decision or the plan was judged insufficient. Never blocks on AI errors.',
 })
@@ -72,6 +74,7 @@ export const brGateScheduled = BusinessRule({
     action: ['update'],
     order: 60,
     filterCondition: 'type=normal^stateCHANGESFROM-3^stateCHANGESTO-2',
+    active: false, // superseded by change-model transition conditions (src/fluent/change-model)
     script: Now.include('../../scripts/business-rules/gate-scheduled.js'),
     description: 'Phase 2: holds the change in Authorize until impacted-service group approvals are approved.',
 })
