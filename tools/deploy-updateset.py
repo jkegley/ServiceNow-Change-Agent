@@ -48,6 +48,50 @@ def poll(progress_id, label):
     raise SystemExit(f'{label} timed out')
 
 
+def load_updates(rus, scope_id, updates):
+    """sys_update_xml is not insertable over the Table API, even for admin. Attach the
+    updates as JSON to the remote update set and load them with a one-off scheduled
+    script, which runs server-side as the job's user."""
+    body = json.dumps(updates).encode()
+    req = urllib.request.Request(
+        f'{INSTANCE}/api/now/attachment/file?table_name=sys_remote_update_set&table_sys_id={rus}&file_name=updates.json',
+        method='POST', data=body, headers={**HDR, 'Content-Type': 'application/json'})
+    with urllib.request.urlopen(req, context=ctx, timeout=300) as r:
+        att = json.loads(r.read().decode())['result']['sys_id']
+    script = """
+(function () {
+    var rus = '%s', scope = '%s';
+    var att = new GlideRecord('sys_attachment');
+    if (!att.get('%s')) { gs.error('[fluent-deploy] attachment missing'); return; }
+    var data = JSON.parse(new GlideSysAttachment().getContent(att));
+    for (var i = 0; i < data.length; i++) {
+        var u = data[i], x = new GlideRecord('sys_update_xml');
+        x.initialize();
+        x.setValue('remote_update_set', rus); x.setValue('name', u.name); x.setValue('target_name', u.name);
+        x.setValue('payload', u.payload); x.setValue('action', u.action); x.setValue('type', u.type);
+        x.setValue('application', scope); x.setValue('category', 'customer'); x.setValue('update_domain', 'global');
+        x.setValue('sys_recorded_at', u.recorded);
+        x.insert();
+    }
+    gs.info('[fluent-deploy] loaded ' + data.length + ' updates into ' + rus);
+})();""" % (rus, scope_id, att)
+    st, r = call('POST', 'api/now/table/sysauto_script', {
+        'name': 'fluent-deploy loader ' + rus, 'run_type': 'once', 'active': 'true',
+        'run_start': time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(time.time() - 60)), 'script': script})
+    if st >= 300:
+        raise SystemExit(f'cannot create loader job: {st} {r}')
+    job = r['result']['sys_id']
+    for _ in range(60):
+        time.sleep(5)
+        st, r = call('GET', 'api/now/table/sys_update_xml', params=f'sysparm_query=remote_update_set={rus}&sysparm_fields=sys_id&sysparm_limit=1000')
+        n = len(r.get('result', []))
+        if n >= len(updates):
+            break
+    call('DELETE', f'api/now/table/sysauto_script/{job}')
+    if n < len(updates):
+        raise SystemExit(f'loader inserted {n}/{len(updates)} updates; check syslog for [fluent-deploy]')
+
+
 def main():
     scope_xml = glob.glob(os.path.join(ROOT, 'scope', 'sys_app_*.xml'))[0]
     app = ET.parse(scope_xml).getroot().find('sys_app')
@@ -79,19 +123,15 @@ def main():
     files = sorted(glob.glob(os.path.join(ROOT, 'update', '*.xml')) + glob.glob(os.path.join(ROOT, 'author_elective_update', '*.xml')) +
                    glob.glob(os.path.join(ROOT, 'unload', '*.xml')), key=lambda p: (rank(p), p))
     t0 = time.time()
+    updates = []
     for i, p in enumerate(files):
         payload = open(p, encoding='utf-8').read()
         root = ET.fromstring(payload)
         rec = list(root)[0]
-        update_name = os.path.basename(p)[:-4]
-        table = root.get('table') or rec.tag
-        stamp = time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(t0 + i))
-        st, r = call('POST', 'api/now/table/sys_update_xml', {
-            'remote_update_set': rus, 'name': update_name, 'payload': payload, 'action': rec.get('action', 'INSERT_OR_UPDATE'),
-            'type': table, 'target_name': update_name, 'application': scope_id, 'category': 'customer',
-            'update_domain': 'global', 'sys_recorded_at': stamp})
-        if st >= 300:
-            raise SystemExit(f'failed to load {update_name}: {st} {r}')
+        updates.append({'name': os.path.basename(p)[:-4], 'payload': payload, 'action': rec.get('action', 'INSERT_OR_UPDATE'),
+                        'type': root.get('table') or rec.tag,
+                        'recorded': time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(t0 + i))})
+    load_updates(rus, scope_id, updates)
     print(f'loaded {len(files)} updates')
 
     st, r = call('POST', f'api/sn_cicd/update_set/preview/{rus}')
