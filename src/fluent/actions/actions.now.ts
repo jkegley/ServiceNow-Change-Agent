@@ -2,6 +2,9 @@ import '@servicenow/sdk/global'
 import { Action, wfa, actionStep } from '@servicenow/sdk/automation'
 import { BooleanColumn, IntegerColumn, ReferenceColumn, StringColumn } from '@servicenow/sdk/core'
 
+// Actions stay public (the default): with access 'package_private' Flow Designer's
+// snapshot validation refuses the action instances and the flow completes
+// without running them ("User does not have access to Action instance").
 const BIG = 200000
 
 export const prepareAssessment = Action(
@@ -11,7 +14,6 @@ export const prepareAssessment = Action(
         description:
             'Resolves the primary service, known dependencies and candidate services, builds the minimised input contract, and skips the model when the input is unchanged.',
         category: 'Change Impact Agent',
-        access: 'package_private',
         inputs: {
             assessment: ReferenceColumn({ label: 'Assessment', referenceTable: 'x_312586_chgimp_assessment', mandatory: true }),
         },
@@ -60,7 +62,6 @@ export const assessChangeImpact = Action(
         description:
             'Sends the minimised change payload to the configured LLM (Connection & Credential alias) and returns the raw JSON answer. Never throws; ok=false on failure.',
         category: 'Change Impact Agent',
-        access: 'package_private',
         inputs: {
             system_prompt: StringColumn({ label: 'System prompt', maxLength: 16000, mandatory: true }),
             payload: StringColumn({ label: 'Payload', maxLength: BIG, mandatory: true }),
@@ -116,7 +117,6 @@ export const applyAssessment = Action(
         description:
             'Validates the model answer against the schema and candidate list, writes suggestions and routing, and posts a work note. The flow, not the model, decides what is written.',
         category: 'Change Impact Agent',
-        access: 'package_private',
         inputs: {
             assessment: ReferenceColumn({ label: 'Assessment', referenceTable: 'x_312586_chgimp_assessment', mandatory: true }),
             ok: BooleanColumn({ label: 'OK' }),

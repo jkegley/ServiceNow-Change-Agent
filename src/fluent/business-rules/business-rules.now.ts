@@ -5,7 +5,7 @@ import { BusinessRule } from '@servicenow/sdk/core'
 
 export const brRequireCrossTeam = BusinessRule({
     $id: Now.ID['br-require-cross-team'],
-    name: 'ChgImp - Require cross-team answer before Assess',
+    name: 'ChgImp - Require cross-team answer',
     table: 'change_request',
     when: 'before',
     action: ['update'],
@@ -17,7 +17,7 @@ export const brRequireCrossTeam = BusinessRule({
 
 export const brQueueOnAssess = BusinessRule({
     $id: Now.ID['br-queue-on-assess'],
-    name: 'ChgImp - Queue assessment on Assess',
+    name: 'ChgImp - Queue on Assess',
     table: 'change_request',
     when: 'after',
     action: ['update'],
@@ -29,7 +29,7 @@ export const brQueueOnAssess = BusinessRule({
 
 export const brRequeueOnEdit = BusinessRule({
     $id: Now.ID['br-requeue-on-edit'],
-    name: 'ChgImp - Requeue when plan changes in Assess',
+    name: 'ChgImp - Requeue on plan edit',
     table: 'change_request',
     when: 'after',
     action: ['update'],
@@ -42,7 +42,7 @@ export const brRequeueOnEdit = BusinessRule({
 
 export const brGateAuthorize = BusinessRule({
     $id: Now.ID['br-gate-authorize'],
-    name: 'ChgImp - Gate Authorize on open suggestions',
+    name: 'ChgImp - Gate Authorize',
     table: 'change_request',
     when: 'before',
     action: ['update'],
@@ -54,7 +54,7 @@ export const brGateAuthorize = BusinessRule({
 
 export const brRequestApprovals = BusinessRule({
     $id: Now.ID['br-request-approvals'],
-    name: 'ChgImp - Request impacted-service approvals',
+    name: 'ChgImp - Request impact approvals',
     table: 'change_request',
     when: 'after',
     action: ['update'],
@@ -66,7 +66,7 @@ export const brRequestApprovals = BusinessRule({
 
 export const brGateScheduled = BusinessRule({
     $id: Now.ID['br-gate-scheduled'],
-    name: 'ChgImp - Gate Scheduled on impact approvals',
+    name: 'ChgImp - Gate Scheduled',
     table: 'change_request',
     when: 'before',
     action: ['update'],
@@ -80,7 +80,7 @@ export const brGateScheduled = BusinessRule({
 
 export const brRequeueOnCi = BusinessRule({
     $id: Now.ID['br-requeue-on-ci'],
-    name: 'ChgImp - Requeue when affected CIs change',
+    name: 'ChgImp - Requeue on CI change',
     table: 'task_ci',
     when: 'after',
     action: ['insert', 'delete'],
@@ -119,7 +119,7 @@ export const brSuggestionAfterDecision = BusinessRule({
 
 export const brGroupApprovalDecided = BusinessRule({
     $id: Now.ID['br-group-approval-decided'],
-    name: 'ChgImp - Impact group approval decided',
+    name: 'ChgImp - Impact approval decided',
     table: 'sysapproval_group',
     when: 'after',
     action: ['update'],
