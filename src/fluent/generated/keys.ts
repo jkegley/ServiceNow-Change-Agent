@@ -5,6 +5,10 @@ declare global {
         namespace Internal {
             interface Keys extends KeysRegistry {
                 explicit: {
+                    'acl-assessment-approver-read': {
+                        table: 'sys_security_acl'
+                        id: '1262db3b1c7b49a1b1e245f581c129e2'
+                    }
                     'acl-assessment-create': {
                         table: 'sys_security_acl'
                         id: '21e98a81bf0644e886f964b5a8468ff7'
@@ -141,6 +145,10 @@ declare global {
                         table: 'sys_script'
                         id: '0950bbde6cab4e8f8c742d20e1b3c164'
                     }
+                    'br-impact-approver-decided': {
+                        table: 'sys_script'
+                        id: '322622ac48bd4a28814cdceac8b14ffb'
+                    }
                     'br-queue-on-assess': {
                         table: 'sys_script'
                         id: '7a9ba213fec34265bc9b282a5255a8fd'
@@ -172,6 +180,10 @@ declare global {
                     'event-assess': {
                         table: 'sysevent_register'
                         id: '3a3b0254f7ae4bc19d8a10e91d0fbbb6'
+                    }
+                    'event-impact-approval': {
+                        table: 'sysevent_register'
+                        id: '3be88a81edbe4c56bc4466cbe03a7510'
                     }
                     'event-rel-digest': {
                         table: 'sysevent_register'
@@ -266,6 +278,10 @@ declare global {
                     'mod-properties': {
                         table: 'sys_app_module'
                         id: '9d6ecff1bd4a401d91f652be176ecf5c'
+                    }
+                    'notif-impact-approval': {
+                        table: 'sysevent_email_action'
+                        id: '35b58e3eb4ed43bd8210f17df791da12'
                     }
                     'notif-rel-digest': {
                         table: 'sysevent_email_action'
@@ -362,6 +378,10 @@ declare global {
                     'rl-change-assessments': {
                         table: 'sys_ui_related_list_entry'
                         id: 'c440c3e5936c45719da76cf4e952af6c'
+                    }
+                    'rl-change-impact-approvals': {
+                        table: 'sys_ui_related_list_entry'
+                        id: 'd3770d987ff8424cbfdc622732974a75'
                     }
                     'rl-change-suggestions': {
                         table: 'sys_ui_related_list_entry'
@@ -635,6 +655,14 @@ declare global {
                             name: 'x_312586_chgimp_svc_catalog'
                             element: 'payload'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '0818f702677c45c9b9892cc62da26dcd'
+                        key: {
+                            name: 'sysapproval_approver'
+                            element: 'x_312586_chgimp_services'
                         }
                     },
                     {
@@ -993,6 +1021,28 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: '1d638c1e533a404cae3819f680ab758f'
+                        key: {
+                            sys_ui_section: {
+                                id: '29a311f2fe4e4ae8984d1466eea3364d'
+                                key: {
+                                    name: 'x_312586_chgimp_suggestion'
+                                    caption: 'Trace'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: '.end_split'
+                            position: '4'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '1dde92aa4f664714acbea3935b381991'
                         key: {
@@ -1341,6 +1391,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: '32517279c93f42839e81a2326ff47d82'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '29a311f2fe4e4ae8984d1466eea3364d'
@@ -1388,6 +1439,15 @@ declare global {
                         key: {
                             name: 'x_312586_chgimp_prompt'
                             element: 'system_prompt'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '32e92e417069458a85ff56551ce814e3'
+                        key: {
+                            name: 'sysapproval_approver'
+                            element: 'x_312586_chgimp_change'
+                            language: 'en'
                         }
                     },
                     {
@@ -1706,6 +1766,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '41499b39840443749e8c4a7f8e99c0e7'
+                        key: {
+                            name: 'sysapproval_approver'
+                            element: 'x_312586_chgimp_change'
+                        }
+                    },
+                    {
                         table: 'sys_index'
                         id: '43f62b3a92e54fba8a5e7073929a1854'
                         key: {
@@ -1744,6 +1812,15 @@ declare global {
                             value: 'superseded'
                             language: 'en'
                             dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '44aaa3be338345bca3d69cfd6a080bac'
+                        key: {
+                            name: 'sysapproval_approver'
+                            element: 'NULL'
+                            language: 'en'
                         }
                     },
                     {
@@ -1822,6 +1899,28 @@ declare global {
                         key: {
                             name: 'x_312586_chgimp_svc_catalog'
                             element: 'service_count'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '4705104aaad74f59922c3eda126f4ff9'
+                        key: {
+                            sys_ui_section: {
+                                id: '29a311f2fe4e4ae8984d1466eea3364d'
+                                key: {
+                                    name: 'x_312586_chgimp_suggestion'
+                                    caption: 'Trace'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'rel_candidate'
+                            position: '3'
                         }
                     },
                     {
@@ -2263,6 +2362,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: '5682422eba3843e9b6048ccef24c6cf1'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '29a311f2fe4e4ae8984d1466eea3364d'
@@ -3115,6 +3215,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '7fa5c885c5ce4cb9beded094932aec85'
+                        key: {
+                            name: 'sysapproval_approver'
+                            element: 'x_312586_chgimp_group'
+                        }
+                    },
+                    {
                         table: 'sys_element_mapping'
                         id: '8091463dd4184330b3ea95d7e630b363'
                         key: {
@@ -3488,6 +3596,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: '905340de15f04237bc888739187f79cc'
+                        key: {
+                            name: 'sysapproval_approver'
+                            element: 'x_312586_chgimp_services'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '90cc9d413e984cf9b37627a96f52beae'
                         key: {
@@ -3714,6 +3831,13 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_db_object'
+                        id: '9c5dd770083c4ffdb8fc88bdccbf0981'
+                        key: {
+                            name: 'sysapproval_approver'
+                        }
+                    },
+                    {
                         table: 'sys_choice'
                         id: '9ca865d768ea4533a4a3998d2872b70a'
                         key: {
@@ -3730,6 +3854,13 @@ declare global {
                         key: {
                             name: 'x_312586_chgimp_suggestion'
                             element: 'decided_on'
+                        }
+                    },
+                    {
+                        table: 'ua_table_licensing_config'
+                        id: '9d5370f4434d4e82841e100ae154232d'
+                        key: {
+                            name: 'sysapproval_approver'
                         }
                     },
                     {
@@ -4847,6 +4978,37 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: 'd79cae0486814edfb6cad8e597b158e0'
+                        key: {
+                            sys_ui_section: {
+                                id: '29a311f2fe4e4ae8984d1466eea3364d'
+                                key: {
+                                    name: 'x_312586_chgimp_suggestion'
+                                    caption: 'Trace'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: '.split'
+                            position: '2'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'd86f0b54919d41a696b2aa6044043639'
+                        key: {
+                            name: 'sysapproval_approver'
+                            element: 'x_312586_chgimp_group'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_ui_form_section'
                         id: 'd8d9ed9fe2be4fc5bcdc038544fe8aba'
                         key: {
@@ -5018,6 +5180,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: 'e0095ca962cc493b9b535b7920330938'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '29a311f2fe4e4ae8984d1466eea3364d'
@@ -5517,6 +5680,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: 'f50f1ce7d9274f2a83bf36b1c31a3fc0'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '29a311f2fe4e4ae8984d1466eea3364d'

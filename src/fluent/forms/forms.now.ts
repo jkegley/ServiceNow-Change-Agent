@@ -49,7 +49,7 @@ export const suggestionForm = Form({
             content: [
                 {
                     layout: 'two-column',
-                    leftElements: [{ field: 'assessment', type: 'table_field' }, { field: 'approval', type: 'table_field' }],
+                    leftElements: [{ field: 'assessment', type: 'table_field' }],
                     rightElements: [{ field: 'rel_candidate', type: 'table_field' }],
                 },
             ],
@@ -237,6 +237,12 @@ export const changeRlAssessments = Record({
     $id: Now.ID['rl-change-assessments'],
     table: 'sys_ui_related_list_entry',
     data: { list_id: CHANGE_RL, related_list: 'x_312586_chgimp_assessment.change', position: 12 },
+})
+
+export const changeRlImpactApprovals = Record({
+    $id: Now.ID['rl-change-impact-approvals'],
+    table: 'sys_ui_related_list_entry',
+    data: { list_id: CHANGE_RL, related_list: 'sysapproval_approver.x_312586_chgimp_change', position: 13 },
 })
 
 // Assessment -> its suggestions

@@ -128,6 +128,19 @@ export const brGroupApprovalDecided = BusinessRule({
     action: ['update'],
     order: 200,
     filterCondition: 'approvalVALCHANGES^approvalINapproved,rejected',
+    active: false, // superseded by brImpactApproverDecided (approvals moved off the change)
     script: Now.include('../../scripts/business-rules/group-approval-decided.js'),
     description: 'Phase 2: advances the change to Scheduled when all of the app\'s group approvals are approved; notes rejections.',
+})
+
+export const brImpactApproverDecided = BusinessRule({
+    $id: Now.ID['br-impact-approver-decided'],
+    name: 'ChgImp - Impact approver decided',
+    table: 'sysapproval_approver',
+    when: 'after',
+    action: ['update'],
+    order: 200,
+    filterCondition: 'x_312586_chgimp_changeISNOTEMPTY^stateVALCHANGES^stateINapproved,rejected',
+    script: Now.include('../../scripts/business-rules/impact-approver-decided.js'),
+    description: 'Phase 2: first decision in an impacted group settles it; advances the change to Scheduled when every group has approved.',
 })

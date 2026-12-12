@@ -1,39 +1,50 @@
 /**
  * Phase 2 approval routing (x_312586_chgimp.phase >= 2).
  *
- * Additive to the baseline: the OOB Normal Change Policy, change models and
- * flows are untouched. When a change enters Authorize, one group approval
- * (sysapproval_group) is added per confirmed or auto-routed impacted service,
- * assigned to that service's support group. The change cannot move to
- * Scheduled until those approvals are approved; when the last one is approved
- * and the baseline approval is too, the change is advanced.
+ * Additive to the baseline. When a change enters Authorize, each impacted
+ * service's support group is asked to approve. Each group gets one
+ * sysapproval_approver row per active member, all pointing at the change's
+ * latest assessment (source_table/document_id), so the evidence is what the
+ * approver sees. Rows are never attached to the change itself: the OOB Normal
+ * flows own the change's approval rollup and cancel other approvers on it.
+ *
+ * The first decision in a group settles it, and the rest of that group's rows
+ * become "No longer required". The Authorize -> Scheduled transition condition
+ * (ChgImpGates.canSchedule) waits on status(); when the last group approves
+ * and CAB has too, the change is advanced here.
  */
 var ChgImpApprovals = Class.create();
+
+ChgImpApprovals.EVENT = 'x_312586_chgimp.impact_approval';
 
 ChgImpApprovals.prototype = {
     initialize: function () {},
 
-    /** Idempotent: adds missing group approvals for routed services. */
+    /** Idempotent: requests approval from routed services' groups not yet asked. */
     ensureApprovals: function (chg) {
         if (!ChgImpConfig.isRoutingEnabled() || !ChgImpConfig.isInScope(chg)) return 0;
         if (chg.getValue('state') !== ChgImpConfig.CHG.AUTHORIZE) return 0;
 
-        var added = 0;
-        var groupsDone = {};
-        var existing = new GlideRecord('sysapproval_group');
-        existing.addQuery('parent', chg.getUniqueValue());
-        existing.addQuery('approval', 'IN', 'requested,approved,not requested');
-        existing.query();
-        while (existing.next()) groupsDone[existing.getValue('assignment_group')] = existing.getUniqueValue();
+        var changeId = chg.getUniqueValue();
+        var assessment = new ChgImpEngine().latestFor(changeId);
+        if (!assessment) return 0;
 
+        var asked = {};
+        var ex = new GlideAggregate('sysapproval_approver');
+        ex.addQuery('x_312586_chgimp_change', changeId);
+        ex.groupBy('x_312586_chgimp_group');
+        ex.query();
+        while (ex.next()) asked[ex.getValue('x_312586_chgimp_group')] = true;
+
+        // group sys_id -> service names, in suggestion order
+        var groups = {};
+        var order = [];
+        var missingGroup = [];
+        var ownGroup = chg.getValue('assignment_group');
         var s = new GlideRecord(ChgImpConfig.T_SUGGESTION);
-        s.addQuery('change', chg.getUniqueValue());
+        s.addQuery('change', changeId);
         s.addQuery('state', 'IN', 'confirmed,auto_routed');
         s.query();
-        var missingGroup = [];
-        var emptyGroup = [];
-        var ownGroup = chg.getValue('assignment_group');
-        var memberCache = {};
         while (s.next()) {
             var group = s.getValue('support_group');
             if (!group) {
@@ -41,116 +52,137 @@ ChgImpApprovals.prototype = {
                 continue;
             }
             // The implementing group already gave the technical approval.
-            if (group === ownGroup) continue;
-            // An approval nobody can action would hold the change in Authorize forever.
-            if (!(group in memberCache)) memberCache[group] = this._hasActiveMembers(group);
-            if (!memberCache[group]) {
-                emptyGroup.push(s.getDisplayValue('impacted_service') + ' (' + s.getDisplayValue('support_group') + ')');
-                continue;
+            if (group === ownGroup || asked[group]) continue;
+            if (!groups[group]) {
+                groups[group] = [];
+                order.push(group);
             }
-            if (!groupsDone[group]) {
-                var ga = new GlideRecord('sysapproval_group');
-                ga.initialize();
-                ga.setValue('parent', chg.getUniqueValue());
-                ga.setValue('assignment_group', group);
-                ga.setValue('wait_for', 'any');
-                ga.setValue('approval', 'requested');
-                ga.setValue(
-                    'short_description',
-                    'Impact approval: ' + s.getDisplayValue('impacted_service') + ' (' + chg.getValue('number') + ')'
-                );
-                ga.setValue(
-                    'description',
-                    'The Change Impact Agent routed ' + chg.getValue('number') + ' to the owners of ' +
-                        s.getDisplayValue('impacted_service') + '.\nDependency: ' + s.getDisplayValue('dependency_type') +
-                        '\nEvidence: ' + s.getValue('evidence')
-                );
-                groupsDone[group] = ga.insert();
-                added++;
-            }
-            if (s.getValue('approval') !== groupsDone[group]) {
-                s.setValue('approval', groupsDone[group]);
-                s.update();
-            }
+            groups[group].push(s.getDisplayValue('impacted_service'));
         }
-        if (added || missingGroup.length || emptyGroup.length) {
+
+        var requested = [];
+        var emptyGroup = [];
+        for (var i = 0; i < order.length; i++) {
+            var g = order[i];
+            var services = groups[g].join(', ');
+            var n = this._requestGroup(chg, assessment, g, services);
+            var name = this._groupName(g);
+            if (n) requested.push(name + ' (' + services + ')');
+            else emptyGroup.push(name + ' (' + services + ')');
+        }
+
+        if (requested.length || missingGroup.length || emptyGroup.length) {
             var note = ['[Change Impact Agent]'];
-            if (added) note.push('Requested ' + added + ' impacted-service group approval(s).');
+            if (requested.length) note.push('Impact approval requested from: ' + requested.join('; ') + '.');
             if (missingGroup.length)
-                note.push(
-                    'No support group on: ' + missingGroup.join(', ') +
-                        ' - the change manager should route these manually.'
-                );
+                note.push('No support group on: ' + missingGroup.join(', ') + ' - the change manager should route these manually.');
             if (emptyGroup.length)
-                note.push(
-                    'Support group has no active members: ' + emptyGroup.join(', ') +
-                        ' - no approval requested; the change manager should route these manually.'
-                );
+                note.push('Support group has no active members: ' + emptyGroup.join('; ') +
+                    ' - no approval requested; the change manager should route these manually.');
             chg.work_notes = note.join('\n');
             chg.update();
         }
-        return added;
+        return requested.length;
     },
 
-    /** @returns {{pending: number, rejected: number}} for the app's own group approvals */
+    /**
+     * Per-group outcome for a change. A group counts once: approved or rejected
+     * by whoever decided first, otherwise pending.
+     * @returns {{pending: number, rejected: number, approved: number, total: number}}
+     */
     status: function (changeId) {
-        var out = { pending: 0, rejected: 0, total: 0 };
-        var s = new GlideRecord(ChgImpConfig.T_SUGGESTION);
-        s.addQuery('change', changeId);
-        s.addQuery('state', 'IN', 'confirmed,auto_routed');
-        s.addNotNullQuery('approval');
-        s.query();
-        var seen = {};
-        while (s.next()) {
-            var id = s.getValue('approval');
-            if (seen[id]) continue;
-            seen[id] = true;
+        var byGroup = {};
+        var a = new GlideRecord('sysapproval_approver');
+        a.addQuery('x_312586_chgimp_change', changeId);
+        a.addQuery('state', 'IN', 'requested,approved,rejected');
+        a.query();
+        while (a.next()) {
+            var g = a.getValue('x_312586_chgimp_group');
+            var st = a.getValue('state');
+            var cur = byGroup[g];
+            if (st === 'rejected' || (st === 'approved' && cur !== 'rejected') || !cur) byGroup[g] = st;
+        }
+        var out = { pending: 0, rejected: 0, approved: 0, total: 0 };
+        for (var k in byGroup) {
             out.total++;
-            var a = s.approval.getRefRecord();
-            var st = a.getValue('approval');
-            if (st === 'rejected') out.rejected++;
-            else if (st !== 'approved') out.pending++;
+            if (byGroup[k] === 'rejected') out.rejected++;
+            else if (byGroup[k] === 'approved') out.approved++;
+            else out.pending++;
         }
         return out;
     },
 
-    /** Called after one of our group approvals changes. */
-    onGroupApprovalDecided: function (groupApproval) {
-        var chg = groupApproval.parent.getRefRecord();
-        if (!chg || !chg.isValidRecord() || chg.getTableName() !== 'change_request') return;
-        if (!this._isOurs(groupApproval.getUniqueValue())) return;
+    /** After rule on one of the app's approver rows: settle the group, then the change. */
+    onApproverDecided: function (ap) {
+        var changeId = ap.getValue('x_312586_chgimp_change');
+        var group = ap.getValue('x_312586_chgimp_group');
+        var decision = ap.getValue('state');
 
-        var st = this.status(chg.getUniqueValue());
-        if (groupApproval.getValue('approval') === 'rejected') {
-            chg.work_notes =
-                '[Change Impact Agent] ' + groupApproval.getDisplayValue('assignment_group') +
-                ' rejected the impact approval. The change stays in Authorize for the change manager to decide.';
+        var others = new GlideRecord('sysapproval_approver');
+        others.addQuery('x_312586_chgimp_change', changeId);
+        others.addQuery('x_312586_chgimp_group', group);
+        others.addQuery('state', 'requested');
+        others.addQuery('sys_id', '!=', ap.getUniqueValue());
+        others.query();
+        while (others.next()) {
+            others.setValue('state', 'not_required');
+            others.update();
+        }
+
+        var chg = new GlideRecord('change_request');
+        if (!chg.get(changeId)) return;
+        var who = ap.getDisplayValue('approver') + ' (' + ap.getDisplayValue('x_312586_chgimp_group') + ')';
+        if (decision === 'rejected') {
+            chg.work_notes = '[Change Impact Agent] ' + who + ' rejected the impact approval for ' +
+                ap.getValue('x_312586_chgimp_services') + '. The change stays in Authorize for the change manager to decide.';
             chg.update();
             return;
         }
+
+        var st = this.status(changeId);
+        var note = '[Change Impact Agent] ' + who + ' approved impact for ' + ap.getValue('x_312586_chgimp_services') + '.';
         if (st.pending === 0 && st.rejected === 0 && chg.getValue('state') === ChgImpConfig.CHG.AUTHORIZE &&
             chg.getValue('approval') === 'approved') {
             chg.setValue('state', ChgImpConfig.CHG.SCHEDULED);
-            chg.work_notes = '[Change Impact Agent] All impacted-service approvals are in. Moving to Scheduled.';
-            chg.update();
+            note += ' All impact approvals are in. Moving to Scheduled.';
+        } else if (st.pending > 0) {
+            note += ' ' + st.pending + ' impact approval(s) still pending.';
         }
+        chg.work_notes = note;
+        chg.update();
     },
 
-    _hasActiveMembers: function (groupId) {
-        var m = new GlideAggregate('sys_user_grmember');
+    // ---------------------------------------------------------------- internals
+
+    /** One approver row per active member. @returns {number} rows created */
+    _requestGroup: function (chg, assessment, groupId, services) {
+        var n = 0;
+        var m = new GlideRecord('sys_user_grmember');
         m.addQuery('group', groupId);
         m.addQuery('user.active', true);
-        m.addAggregate('COUNT');
         m.query();
-        return m.next() && parseInt(m.getAggregate('COUNT'), 10) > 0;
+        while (m.next()) {
+            var ap = new GlideRecord('sysapproval_approver');
+            ap.initialize();
+            ap.setValue('source_table', ChgImpConfig.T_ASSESSMENT);
+            ap.setValue('document_id', assessment.getUniqueValue());
+            ap.setValue('approver', m.getValue('user'));
+            ap.setValue('state', 'requested');
+            ap.setValue('x_312586_chgimp_group', groupId);
+            ap.setValue('x_312586_chgimp_change', chg.getUniqueValue());
+            ap.setValue('x_312586_chgimp_services', ChgImpConfig.truncate(services, 1000));
+            var id = ap.insert();
+            if (id) {
+                gs.eventQueue(ChgImpApprovals.EVENT, ap, m.getValue('user'), chg.getValue('number'));
+                n++;
+            }
+        }
+        return n;
     },
 
-    _isOurs: function (groupApprovalId) {
-        var s = new GlideRecord(ChgImpConfig.T_SUGGESTION);
-        s.addQuery('approval', groupApprovalId);
-        s.setLimit(1);
-        s.query();
-        return s.hasNext();
+    _groupName: function (groupId) {
+        var g = new GlideRecord('sys_user_group');
+        return g.get(groupId) ? g.getValue('name') : groupId;
     },
 
     type: 'ChgImpApprovals',
