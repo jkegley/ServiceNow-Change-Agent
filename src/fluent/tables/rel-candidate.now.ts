@@ -50,7 +50,9 @@ export const x_312586_chgimp_rel_candidate = Table({
             },
         }),
         validator: ReferenceColumn({ readOnly: true, label: 'Validator', referenceTable: 'sys_user' }),
-        validated_on: DateTimeColumn({ readOnly: true, label: 'Validated on' }),
+        validated_on: DateTimeColumn({ readOnly: true, label: 'Decided on' }),
+        // Validation writes to the CMDB, so the decision must be attributable.
+        decided_by: ReferenceColumn({ readOnly: true, label: 'Decided by', referenceTable: 'sys_user' }),
         decision_note: StringColumn({ label: 'Decision note', maxLength: 1000 }),
         last_confirmed: DateTimeColumn({ readOnly: true, label: 'Last confirmed' }),
         last_notified: DateTimeColumn({ readOnly: true, label: 'Last digest sent' }),

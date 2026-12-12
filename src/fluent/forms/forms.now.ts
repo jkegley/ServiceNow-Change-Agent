@@ -151,6 +151,7 @@ export const candidateForm = Form({
                     rightElements: [
                         { field: 'state', type: 'table_field' },
                         { field: 'validator', type: 'table_field' },
+                        { field: 'decided_by', type: 'table_field' },
                         { field: 'validated_on', type: 'table_field' },
                         { field: 'last_notified', type: 'table_field' },
                         { field: 'cmdb_relationship', type: 'table_field' },
