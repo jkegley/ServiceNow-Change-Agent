@@ -93,4 +93,6 @@ npx @servicenow/sdk build
 npx @servicenow/sdk install
 ```
 
+**Removing a column.** Deleting a column from the Fluent source does not drop it on install. The platform matches columns by table and element, not by the sys_id that `keys.ts` tracks, so the generated delete misses. After an install that removes a column, delete it on the instance under *System Definition > Tables*. Other record types (rules, script includes, UI actions, ACLs, flows) are deleted as expected.
+
 `tools/deploy-updateset.py` is a fallback for environments where `now-sdk install` cannot authenticate to the upload processor, for example behind a credential-injecting proxy. It loads the same build output as a remote update set and previews and commits it with the CI/CD API. 
