@@ -169,6 +169,10 @@ declare global {
                         table: 'sys_script'
                         id: 'aac657f7e3c9491a9f6031cd5abd115c'
                     }
+                    'event-assess': {
+                        table: 'sysevent_register'
+                        id: '3a3b0254f7ae4bc19d8a10e91d0fbbb6'
+                    }
                     'event-rel-digest': {
                         table: 'sysevent_register'
                         id: '343e3638b10946f194bd7f63a94a432f'
@@ -176,26 +180,32 @@ declare global {
                     'flow-assess': {
                         table: 'sys_hub_flow'
                         id: '48f36d7937684549a2390284b034bbd8'
+                        deleted: true
                     }
                     'flow-assess-apply': {
                         table: 'sys_hub_action_instance_v2'
                         id: '21ba5c72a38443cab5a818debf9a9b84'
+                        deleted: true
                     }
                     'flow-assess-if-llm': {
                         table: 'sys_hub_flow_logic_instance_v2'
                         id: '03157885ed584d80bbf5fca49b4fe576'
+                        deleted: true
                     }
                     'flow-assess-llm': {
                         table: 'sys_hub_action_instance_v2'
                         id: 'cbcac31531d443f68449a1af5b5c403c'
+                        deleted: true
                     }
                     'flow-assess-prepare': {
                         table: 'sys_hub_action_instance_v2'
                         id: '411c7d8086344b2fa001a8f92613aac3'
+                        deleted: true
                     }
                     'flow-assess-trigger': {
                         table: 'sys_hub_trigger_instance_v2'
                         id: '878db9b37c074ae9b253d1f82d325977'
+                        deleted: true
                     }
                     'job-build-catalog': {
                         table: 'sysauto_script'
@@ -356,6 +366,10 @@ declare global {
                     'rl-change-suggestions': {
                         table: 'sys_ui_related_list_entry'
                         id: 'dbdbf8d3add84898942b325647e2af53'
+                    }
+                    'sa-run-assessment': {
+                        table: 'sysevent_script_action'
+                        id: 'cf57d28a91af4691bdf230408d09f8ea'
                     }
                     'si-ChgImpApprovals': {
                         table: 'sys_script_include'

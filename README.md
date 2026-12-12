@@ -8,9 +8,9 @@ This build covers Phases 1–2 of the design: advisory assessment, owner confirm
 
 ```
 change enters Assess ─┐
-plan/CI edited in Assess ─┼─► queued Impact Assessment ─► flow "Change Impact - Assess"
+plan/CI edited in Assess ─┼─► queued Impact Assessment ─► event x_312586_chgimp.assess ─► Script Action
 Re-assess (related link) ─┘        (one trigger path)        1. Prepare   (resolve service, known deps, catalog, input hash)
-                                                             2. Assess Change Impact  (LLM: the only swap point)
+                                                             2. LLM call  (ChgImpLLMProvider: the only swap point)
                                                              3. Apply     (validate, write suggestions, routing, work note)
 ```
 
@@ -35,6 +35,7 @@ Re-assess (related link) ─┘        (one trigger path)        1. Prepare   (r
 
 ### Phases (`x_312586_chgimp.phase`)
 
+- **Always on.** A normal change can't enter Assess until "Touches another team?" is answered.
 - **1, advisory (default).** Assess, suggest, confirm and build relationships. Approvals are unchanged.
 - **2, routing.** Adds the following:
   - Blocks Assess → Authorize while suggestions are still `suggested`, or while the plan was judged `insufficient_detail`.
@@ -42,15 +43,16 @@ Re-assess (related link) ─┘        (one trigger path)        1. Prepare   (r
   - Holds Authorize → Scheduled until those approvals are approved, then advances the change itself.
   - Users explicitly granted `change_manager` (property `gate.bypass_role`) bypass the gates. This is a direct role grant; admin's implicit roles don't count.
 
-The OOB Normal Change Policy, change models and flows are not modified. As a result, **Phase 2 adds impact approvals but does not remove CAB approval for isolated changes**. Removing CAB from `technical_only` changes is a decision on the baseline approval policy, and it needs the audit-control sign-off the design calls out.
+Gates are additive transition conditions on the OOB Normal change model (`src/fluent/change-model/transition-conditions.now.ts`): New → Assess, Assess → Authorize and Authorize → Scheduled. The model's own "Check State Transition" rule enforces them on every channel and names the failed condition. Scoped before-rules were tried first; their aborts did not hold on `change_request`. No OOB transition, condition, policy or flow is modified. As a result, **Phase 2 adds impact approvals but does not remove CAB approval for isolated changes**. Removing CAB from `technical_only` changes is a decision on the baseline approval policy, and it needs the audit-control sign-off the design calls out.
 
 ## What's in the app
 
 | Area | Files |
 |---|---|
 | Tables | `src/fluent/tables/*`: assessment, suggestion, rel_candidate, prompt, svc_catalog; `x_312586_chgimp_cross_team` on change_request |
-| Server logic | `src/scripts/script-includes/*` (ChgImpConfig, ServiceResolver, Catalog, LLMProvider, ResponseValidator, Engine, Relationships, Approvals) |
-| Flow + actions | `src/fluent/flows/assess-flow.now.ts`, `src/fluent/actions/actions.now.ts` |
+| Server logic | `src/scripts/script-includes/*` (ChgImpConfig, ServiceResolver, Catalog, LLMProvider, ResponseValidator, Engine, Relationships, Approvals, Gates; Gates is public because the change model calls it) |
+| Run path | event + Script Action in `src/fluent/config/events.now.ts`. A Flow Designer flow ran this originally; it was removed because action snapshots would not republish on the PDI. The three Flow actions in `src/fluent/actions/actions.now.ts` remain for anyone who wants to rebuild a flow on them. |
+| Change model gates | `src/fluent/change-model/transition-conditions.now.ts` |
 | Business rules | `src/fluent/business-rules/*` (all scoped; none global) |
 | UI actions | Re-assess impact (change), Confirm/Dismiss (suggestion), Validate/Reject (candidate) |
 | Jobs | nightly catalog rebuild, weekly relationship digest, 10-minute sweeper for stalled assessments |
@@ -86,4 +88,4 @@ npx @servicenow/sdk build
 npx @servicenow/sdk install
 ```
 
-`tools/deploy-updateset.py` is a fallback for environments where `now-sdk install` cannot authenticate to the upload processor, for example behind a credential-injecting proxy. It loads the same build output as a remote update set and previews and commits it with the CI/CD API. It then publishes the flow through the endpoint the SDK uses.
+`tools/deploy-updateset.py` is a fallback for environments where `now-sdk install` cannot authenticate to the upload processor, for example behind a credential-injecting proxy. It loads the same build output as a remote update set and previews and commits it with the CI/CD API. 

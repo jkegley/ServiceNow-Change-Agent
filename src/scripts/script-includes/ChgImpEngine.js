@@ -1,14 +1,14 @@
 /**
  * Change Impact Agent - assessment pipeline.
  *
- *   queue()   creates a queued assessment (BRs + Re-assess UI action). The
- *             "Change Impact - Assess" flow triggers on that insert.
+ *   queue()   creates a queued assessment (BRs + Re-assess UI action) and
+ *             fires x_312586_chgimp.assess; a Script Action runs the rest.
  *   prepare() resolves the primary service, known dependants and candidates,
  *             builds the minimised input contract, and short-circuits when the
- *             input hash is unchanged.                     (flow action 1)
- *   [LLM]     ChgImpLLMProvider.invoke()                   (flow action 2)
+ *             input hash is unchanged.                     (step 1)
+ *   [LLM]     ChgImpLLMProvider.invoke()                   (step 2)
  *   apply()   validates, writes suggestions, routing and a work note.
- *                                                          (flow action 3)
+ *                                                          (step 3)
  *
  * The AI never writes a decision: it only produces "suggested" rows and a
  * routing recommendation. Failures never block the change - they route to
@@ -50,7 +50,9 @@ ChgImpEngine.prototype = {
         a.setValue('state', 'queued');
         a.setValue('trigger_reason', reason || 'reassess');
         a.setValue('force', !!force);
-        return a.insert() || '';
+        var id = a.insert();
+        if (id) gs.eventQueue(ChgImpConfig.SCOPE + '.assess', a, reason || 'reassess', '');
+        return id || '';
     },
 
     // ================================================================ prepare
@@ -198,7 +200,7 @@ ChgImpEngine.prototype = {
         return 'Complete';
     },
 
-    /** Synchronous end-to-end run (used by the stuck-queue sweeper). */
+    /** End-to-end run: the assess Script Action and the stuck-queue sweeper. */
     processNow: function (assessmentId) {
         var prep = this.prepare(assessmentId);
         if (!prep.needs_llm) return prep.message;
