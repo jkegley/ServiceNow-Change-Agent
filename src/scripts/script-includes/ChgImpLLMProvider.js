@@ -176,9 +176,14 @@ ChgImpLLMProvider.prototype = {
                 error: 'Alias "' + aliasName + '" has no active connection; configure it under Connections & Credentials',
             };
         var url = info.getAttribute('connection_url') || 'https://api.anthropic.com';
-        var key = info.getCredentialAttribute('api_key');
-        if (!key) return { ok: false, error: 'Alias "' + aliasName + '" has no API key credential' };
-        return { ok: true, url: String(url), apiKey: String(key) };
+        // Trimmed: a pasted key often carries a trailing newline, which the API rejects as invalid.
+        var key = String(info.getCredentialAttribute('api_key') || '').trim();
+        if (!key)
+            return {
+                ok: false,
+                error: 'Alias "' + aliasName + '" has no API key: set API Key on its credential record (Connections & Credentials > Credentials)',
+            };
+        return { ok: true, url: String(url).trim(), apiKey: key };
     },
 
     // ------------------------------------------------------------------ Mock
