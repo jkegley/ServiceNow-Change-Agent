@@ -177,6 +177,10 @@ declare global {
                         table: 'sys_script'
                         id: 'aac657f7e3c9491a9f6031cd5abd115c'
                     }
+                    'br-withdraw-impact-approvals': {
+                        table: 'sys_script'
+                        id: 'c7125d9af7d14b7694ccffa96636e6d9'
+                    }
                     'event-assess': {
                         table: 'sysevent_register'
                         id: '3a3b0254f7ae4bc19d8a10e91d0fbbb6'

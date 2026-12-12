@@ -30,8 +30,11 @@ ChgImpApprovals.prototype = {
         if (!assessment) return 0;
 
         var asked = {};
+        // A group counts as asked while it has a live or decided row. Rows cleared
+        // by cancelPending() do not count, so a returning change asks again.
         var ex = new GlideAggregate('sysapproval_approver');
         ex.addQuery('x_312586_chgimp_change', changeId);
+        ex.addQuery('state', 'IN', 'requested,approved,rejected');
         ex.groupBy('x_312586_chgimp_group');
         ex.query();
         while (ex.next()) asked[ex.getValue('x_312586_chgimp_group')] = true;
@@ -150,6 +153,32 @@ ChgImpApprovals.prototype = {
         }
         chg.work_notes = note;
         chg.update();
+    },
+
+    /**
+     * Clears the app's still-pending impact approvals for a change, so they leave
+     * approvers' queues. Decided rows are kept as the record of who decided.
+     * The OOB engine does this for approvals on the change; ours sit on the
+     * assessment, so it never sees them. Runs in every phase.
+     * @returns {number} rows cleared
+     */
+    cancelPending: function (chg, reason) {
+        var n = 0;
+        var a = new GlideRecord('sysapproval_approver');
+        a.addQuery('x_312586_chgimp_change', chg.getUniqueValue());
+        a.addQuery('state', 'requested');
+        a.query();
+        while (a.next()) {
+            a.setValue('state', 'not_required');
+            a.comments = '[Change Impact Agent] No longer required: ' + reason;
+            a.update();
+            n++;
+        }
+        if (n) {
+            chg.work_notes = '[Change Impact Agent] Withdrew ' + n + ' pending impact approval request(s): ' + reason;
+            chg.update();
+        }
+        return n;
     },
 
     // ---------------------------------------------------------------- internals

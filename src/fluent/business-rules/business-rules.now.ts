@@ -79,6 +79,18 @@ export const brGateScheduled = BusinessRule({
     description: 'Phase 2: holds the change in Authorize until impacted-service group approvals are approved.',
 })
 
+export const brWithdrawImpactApprovals = BusinessRule({
+    $id: Now.ID['br-withdraw-impact-approvals'],
+    name: 'ChgImp - Withdraw impact approvals',
+    table: 'change_request',
+    when: 'after',
+    action: ['update'],
+    order: 230,
+    filterCondition: 'activeCHANGESTOfalse^NQstateCHANGESFROM-3^stateIN-5,-4',
+    script: Now.include('../../scripts/business-rules/withdraw-impact-approvals.js'),
+    description: 'Cancelled or closed change, or back from Authorize to New/Assess: pending impact approvals become No longer required.',
+})
+
 // ---------------------------------------------------------------- task_ci
 
 export const brRequeueOnCi = BusinessRule({
