@@ -1,99 +1,85 @@
-# Change Impact Agent
+# Change Impact Agent for ServiceNow
 
-A scoped app (`x_312586_chgimp`) that classifies every normal change as isolated or cross-impact. It routes approvals to the owners of the impacted services, and it builds service-to-service CMDB relationships from detections that owners confirmed. Built with the ServiceNow Fluent SDK 4.15.
+**Find out which other teams a change will touch, and get their approval before it ships.**
 
-This build covers Phases 1–2 of the design: advisory assessment, owner confirmation, relationship building and approval routing. CAB Workbench escalation (Phase 3) is not built.
+![Version](https://img.shields.io/badge/version-0.0.1-informational)
+![ServiceNow scoped app](https://img.shields.io/badge/ServiceNow-scoped%20app-62d84e)
+![Fluent SDK](https://img.shields.io/badge/Fluent%20SDK-4.15-blue)
+
+[Website](https://jkegley.github.io/ServiceNow-Change-Agent/) · [Administration guide](docs/manual.md) · [Routing](docs/manual.md#routing) · [Post-install setup](docs/manual.md#post-install-setup)
+
+---
+
+Most change processes send everything to CAB because nobody can say for sure what a change will affect. The CMDB rarely knows every service-to-service dependency, so the people who would be hurt by a change often hear about it after it lands.
+
+Change Impact Agent reads every normal change as it enters Assess. It works out the primary service, routes known CMDB dependencies straight away, and asks an AI model which other services the plan is likely to touch. Owners confirm or dismiss each suggestion, and the impacted support groups are asked to approve. Each confirmed detection teaches the CMDB a relationship it didn't have.
+
+## Why it's different
+
+- **Isolated or cross-impact, every time.** Each normal change gets a classification, a confidence and a routing decision, all stored on the assessment record.
+- **The model can't invent services.** It may only name services from a cached candidate catalog, by sys_id. Anything else is dropped, and the drop is recorded.
+- **Never blocks on failure.** If the model call fails, the change falls back to CAB with a work note, and known dependencies are still routed.
+- **The CMDB gets smarter.** Confirmed suggestions become relationship candidates. Service owners validate them from a weekly digest, and the app writes them through IRE, never by direct insert.
+- **Phased rollout.** Phase 1 is advisory and leaves approvals alone. Phase 2 adds impact approvals and Authorize gates, with no OOB transition, policy or flow modified.
+- **Cheap and repeatable.** About $0.02 per assessment. An unchanged input hash reuses the last result, so re-saving a change makes no call.
 
 ## How it works
 
-```
-change enters Assess ─┐
-plan/CI edited in Assess ─┼─► queued Impact Assessment ─► event x_312586_chgimp.assess ─► Script Action
-Re-assess (related link) ─┘        (one trigger path)        1. Prepare   (resolve service, known deps, catalog, input hash)
-                                                             2. LLM call  (ChgImpLLMProvider: the only swap point)
-                                                             3. Apply     (validate, write suggestions, routing, work note)
-```
-
-- **Primary service.** The app tries these sources in order: affected CIs (the CI is itself a service, then service membership — tag-based services are labelled `aws_tag` — then a service that depends on the CI), then the change's Service field, then the model reading the change text.
-- **Known dependencies.** These are `cmdb_rel_ci` "Depends on::Used by" parents of the primary service. They are auto-routed without the model.
-- **Agent suggestions.** The model may only name services from the cached candidate catalog, by sys_id. Anything else is dropped, and the drop is recorded on the assessment.
-- **Unchanged input.** If the input hash is unchanged (change text, service, CIs, dependencies, prompt version and model), the last result is reused and no call is made.
-- **Failures.** A failure never blocks the change. The assessment is marked `error` and routed to `fallback_cab`, a work note says so, and deterministic dependencies are still routed.
-- **Owner decisions.** Owners confirm or dismiss suggestions; a dismissal needs a reason. Decisions survive re-assessment.
-- **Relationship candidates.** A confirmed agent suggestion creates or increments a relationship candidate (parent = impacted service, child = primary). The parent service's owner validates it from a weekly digest. Validated candidates are written to the CMDB through IRE (`sn_cmdb.IdentificationEngine`), never by direct insert.
-
-### Routing (stored on the assessment)
-
-| Result | Routing |
-|---|---|
-| insufficient_detail | `return_to_owner` |
-| low confidence (any classification) | `owner_confirmation` |
-| cross_impact, or any auto-routed dependency | `impacted_groups` |
-| isolated + high confidence, nothing auto-routed | `technical_only` |
-| isolated + medium | `owner_confirmation` |
-| model/validation error | `fallback_cab` |
-
-### Phases (`x_312586_chgimp.phase`)
-
-- **Always on.** A normal change can't enter Assess until "Touches another team?" is answered.
-- **1, advisory (default).** Assess, suggest, confirm and build relationships. Approvals are unchanged.
-- **2, routing.** Adds the following:
-  - Blocks Assess → Authorize while suggestions are still `suggested`, or while the plan was judged `insufficient_detail`.
-  - On entering Authorize, asks each confirmed or auto-routed service's support group to approve. The approver rows (`sysapproval_approver`) point at the change's latest assessment, not the change. The OOB Normal flows own the change's approval rollup, and they cancel any other approver on the change when CAB finishes. The first decision in a group settles it. Members get the "ChgImp - Impact approval requested" email, and the change form has an Impact Approvals related list.
-  - Groups with no active members, services with no support group, and the change's own assignment group are not asked. The first two are listed in a work note for the change manager.
-  - Holds Authorize → Scheduled until every group has approved, then advances the change itself.
-  - If the change is cancelled or closed, or goes back from Authorize to New or Assess, its pending impact approvals become "No longer required" so they leave approvers' queues. Groups are asked again when the change returns to Authorize; a group that already decided keeps its decision.
-  - Users explicitly granted `change_manager` (property `gate.bypass_role`) bypass the gates. This is a direct role grant; admin's implicit roles don't count.
-
-Gates are additive transition conditions on the OOB Normal change model (`src/fluent/change-model/transition-conditions.now.ts`): New → Assess, Assess → Authorize and Authorize → Scheduled. The model's own "Check State Transition" rule enforces them on every channel and names the failed condition. Scoped before-rules were tried first; their aborts did not hold on `change_request`. No OOB transition, condition, policy or flow is modified. As a result, **Phase 2 adds impact approvals but does not remove CAB approval for isolated changes**. Removing CAB from `technical_only` changes is a decision on the baseline approval policy, and it needs the audit-control sign-off the design calls out.
-
-## What's in the app
-
-| Area | Files |
-|---|---|
-| Tables | `src/fluent/tables/*`: assessment, suggestion, rel_candidate, prompt, svc_catalog; `x_312586_chgimp_cross_team` on change_request |
-| Server logic | `src/scripts/script-includes/*` (ChgImpConfig, ServiceResolver, Catalog, LLMProvider, ResponseValidator, Engine, Relationships, Approvals, Gates; Gates is public because the change model calls it) |
-| Run path | event + Script Action in `src/fluent/config/events.now.ts`. A Flow Designer flow ran this originally; it was removed because action snapshots would not republish on the PDI. The three Flow actions in `src/fluent/actions/actions.now.ts` remain for anyone who wants to rebuild a flow on them. |
-| Change model gates | `src/fluent/change-model/transition-conditions.now.ts` |
-| Business rules | `src/fluent/business-rules/*` (all scoped; none global) |
-| UI actions | Re-assess impact (change), Confirm/Dismiss (suggestion), Validate/Reject (candidate) |
-| Jobs | nightly catalog rebuild, weekly relationship digest, 10-minute sweeper for stalled assessments |
-| Security | roles `x_312586_chgimp.user` (contained by itil) and `.admin`; ACLs in `src/fluent/security/acls.now.ts` |
-| UI | forms, related lists on the change form (entries added to the OOB container), "Change Impact" navigator menu |
-
-## Post-install setup
-
-1. **Connection & Credential alias.** Open *Connections & Credentials > Connection & Credential Aliases > Change Impact Agent - LLM*, click **Create New Connection & Credential**, and set the base URL to `https://api.anthropic.com` (or the InfoSec-approved endpoint).
-   - **Then open the credential and enter the key there.** Go to *Connections & Credentials > Credentials > Change Impact Agent - LLM Key* and paste a Claude Console API key (`sk-ant-api…`) into **API Key**. On the test PDI, a key typed into the alias form was not saved to the credential. Assessments then fail with "has no API key" and route to CAB.
-   - The key lives only in that `api_key_credentials` record. The app reads it through `sn_cc.ConnectionInfoProvider` and never needs table access to credentials, so if a script ever triggers an automatic cross-scope grant on `api_key_credentials`, delete the grant.
-2. **Switch provider.** Set `x_312586_chgimp.llm.provider` to `anthropic`. It ships as `mock`, a deterministic heuristic, so you can exercise the full pipeline without an external call.
-3. **Scope the candidate catalog.** Set `x_312586_chgimp.catalog.service_query` (default `operational_status=1`) to your application services. Then run the job *Change Impact - Rebuild candidate service catalog*.
-4. **Phase 2.** Set `x_312586_chgimp.phase` to `2` once the Phase 1 gate is met.
-
-Property values in the source are install defaults: re-installing the app resets them, so record any instance-specific changes.
-
-## LLM call
-
-`ChgImpLLMProvider` calls the Anthropic Messages API (`POST /v1/messages`):
-
-- **Model and effort:** model `claude-opus-5-5` and effort `low`, both set by property.
-- **Structured output:** the JSON schema is passed in `output_config.format`, and `ChgImpResponseValidator` checks the response again.
-- **Refusals:** server-side refusal fallback is on (`anthropic-beta: server-side-fallback-2026-07-01`, `fallbacks: "default"`); turn it off with `llm.refusal_fallback`. A `refusal` or `max_tokens` stop is treated as an error and routed to CAB.
-- **Timeout and retry:** 60 s timeout and one retry on timeout, 429 or 5xx.
-- **No temperature:** the design asks for a low temperature, but current models reject sampling parameters. Determinism comes from the schema, low effort and the validator instead.
-
-The design names a Flow Designer REST step. The call runs in script instead (`RESTMessageV2` inside `ChgImpLLMProvider`), started by the *ChgImp - Run impact assessment* Script Action. The provider is still the single swap point. The Flow Designer flow was dropped because custom-action snapshots would not republish on the PDI.
-
-**Cost.** A typical assessment uses about 4k input and 300 output tokens on `claude-opus-5-5`, roughly $0.02. An unchanged input hash reuses the last result, so re-saving a change makes no call.
-
-## Deploying
-
-```bash
-npm install
-npx @servicenow/sdk build
-npx @servicenow/sdk install
+```mermaid
+flowchart LR
+    C["Normal change<br/>enters Assess"] --> A["Impact assessment<br/>(queued)"]
+    A --> P["Prepare<br/>service · dependencies · catalog"]
+    P --> L["LLM call<br/>Claude or mock"]
+    L --> V["Apply<br/>validate · suggest · route"]
+    V --> O["Owners confirm<br/>or dismiss"]
+    O -->|Phase 2| G["Impacted groups<br/>approve"]
+    O --> R["Relationship candidates<br/>→ CMDB via IRE"]
 ```
 
-**Removing a column.** Deleting a column from the Fluent source does not drop it on install. The platform matches columns by table and element, not by the sys_id that `keys.ts` tracks, so the generated delete misses. After an install that removes a column, delete it on the instance under *System Definition > Tables*. Other record types (rules, script includes, UI actions, ACLs, flows) are deleted as expected.
+1. **Assess.** When a change enters Assess, or its plan or CIs change, the app queues an impact assessment. It resolves the primary service and auto-routes known `Depends on::Used by` dependencies.
+2. **Suggest.** The model reads the change and names other services it is likely to touch, with evidence and a dependency type (data, interface, shared component or process). The validator drops anything outside the catalog.
+3. **Route.** The assessment is routed to technical approval only, impacted group approvals, owner confirmation, back to the change owner, or the current CAB process. In Phase 2, impacted support groups approve before the change can be scheduled.
 
-`tools/deploy-updateset.py` is a fallback for environments where `now-sdk install` cannot authenticate to the upload processor, for example behind a credential-injecting proxy. It loads the same build output as a remote update set and previews and commits it with the CI/CD API. 
+See [Routing](docs/manual.md#routing) and [Phases](docs/manual.md#phases) for the full rules.
+
+## Install
+
+Requirements: a ServiceNow instance you can deploy scoped apps to, and Node.js. Try it on a [personal developer instance](https://developer.servicenow.com/) first.
+
+1. Clone this repository.
+2. Authenticate the ServiceNow SDK to your instance: `npx @servicenow/sdk auth --add <instance-url>`.
+3. Build and install:
+
+   ```bash
+   npm install
+   npx @servicenow/sdk build
+   npx @servicenow/sdk install
+   ```
+
+4. When the install finishes, the **Change Impact Agent** app (`x_312586_chgimp`) appears on the instance. Grant `x_312586_chgimp.admin` to your platform team; `itil` users get `x_312586_chgimp.user` automatically.
+5. Follow [Post-install setup](docs/manual.md#post-install-setup) to add the API key, switch the provider from `mock` to `anthropic` and scope the candidate catalog.
+
+The app ships with a deterministic `mock` provider, so you can exercise the full pipeline before connecting a model. If `now-sdk install` can't authenticate, see the update-set fallback in [Deploying](docs/manual.md#deploying).
+
+## Documentation
+
+The [administration guide](docs/manual.md) covers:
+
+- [How it works](docs/manual.md#how-it-works)
+- [Routing](docs/manual.md#routing)
+- [Phases](docs/manual.md#phases) and [change model gates](docs/manual.md#change-model-gates)
+- [What's in the app](docs/manual.md#whats-in-the-app)
+- [Post-install setup](docs/manual.md#post-install-setup) and [system properties](docs/manual.md#system-properties)
+- [LLM call](docs/manual.md#llm-call)
+- [Deploying](docs/manual.md#deploying)
+- [Troubleshooting](docs/manual.md#troubleshooting)
+
+## Roadmap
+
+Change Impact Agent is at version 0.0.1 and covers Phases 1–2 of the design. CAB Workbench escalation (Phase 3) is not built, and Phase 2 does not yet remove CAB approval for isolated changes. See [Known gaps and roadmap](docs/manual.md#known-gaps-and-roadmap).
+
+## Contributing
+
+Issues and pull requests are welcome. Use a personal developer instance, keep each change focused, and update [docs/manual.md](docs/manual.md) when behavior, fields or properties change. Never commit instance URLs, credentials or API keys.
+
+© 2026 Jake Kegley
