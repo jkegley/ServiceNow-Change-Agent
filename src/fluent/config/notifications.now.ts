@@ -16,7 +16,7 @@ export const relDigestEvent = Record({
 export const relDigestEmail = EmailNotification({
     $id: Now.ID['notif-rel-digest'],
     table: 'x_312586_chgimp_rel_candidate',
-    name: 'Change Impact Agent - relationships to validate',
+    name: 'ChgImp - Relationships to validate',
     description: 'Weekly digest to service owners.',
     triggerConditions: { generationType: 'event', eventName: 'x_312586_chgimp.rel_digest' },
     recipientDetails: { eventParm1WithRecipient: true },
@@ -43,7 +43,7 @@ export const impactApprovalEvent = Record({
 export const impactApprovalEmail = EmailNotification({
     $id: Now.ID['notif-impact-approval'],
     table: 'sysapproval_approver',
-    name: 'Change Impact Agent - impact approval requested',
+    name: 'ChgImp - Impact approval requested',
     description: 'Tells an impacted group member a change needs their approval. The OOB approval emails only cover approvals on the change itself.',
     triggerConditions: { generationType: 'event', eventName: 'x_312586_chgimp.impact_approval' },
     recipientDetails: { eventParm1WithRecipient: true },

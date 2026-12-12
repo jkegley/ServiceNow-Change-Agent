@@ -39,7 +39,7 @@ Re-assess (related link) ─┘        (one trigger path)        1. Prepare   (r
 - **1, advisory (default).** Assess, suggest, confirm and build relationships. Approvals are unchanged.
 - **2, routing.** Adds the following:
   - Blocks Assess → Authorize while suggestions are still `suggested`, or while the plan was judged `insufficient_detail`.
-  - On entering Authorize, asks each confirmed or auto-routed service's support group to approve. The approver rows (`sysapproval_approver`) point at the change's latest assessment, not the change. The OOB Normal flows own the change's approval rollup, and they cancel any other approver on the change when CAB finishes. The first decision in a group settles it. Members get the "impact approval requested" email, and the change form has an Impact Approvals related list.
+  - On entering Authorize, asks each confirmed or auto-routed service's support group to approve. The approver rows (`sysapproval_approver`) point at the change's latest assessment, not the change. The OOB Normal flows own the change's approval rollup, and they cancel any other approver on the change when CAB finishes. The first decision in a group settles it. Members get the "ChgImp - Impact approval requested" email, and the change form has an Impact Approvals related list.
   - Groups with no active members, services with no support group, and the change's own assignment group are not asked. The first two are listed in a work note for the change manager.
   - Holds Authorize → Scheduled until every group has approved, then advances the change itself.
   - Users explicitly granted `change_manager` (property `gate.bypass_role`) bypass the gates. This is a direct role grant; admin's implicit roles don't count.
