@@ -128,9 +128,10 @@ ChgImpServiceResolver.prototype = {
 
     _isService: function (className) {
         if (!className) return false;
-        var tu = new TableUtils(className);
-        var hier = tu.getTables();
-        return hier.indexOf('cmdb_ci_service') > -1;
+        // Scoped-safe hierarchy check (TableUtils is global-only).
+        var hier = new GlideTableHierarchy(String(className)).getTables();
+        for (var i = 0; i < hier.length; i++) if (String(hier[i]) === 'cmdb_ci_service') return true;
+        return false;
     },
 
     _sourceFor: function (className) {

@@ -78,10 +78,6 @@ export const x_312586_chgimp_suggestion = Table({
             label: 'Relationship candidate',
             referenceTable: 'x_312586_chgimp_rel_candidate',
         }),
-        approval: ReferenceColumn({ readOnly: true,
-            label: 'Group approval',
-            referenceTable: 'sysapproval_group',
-        }),
     },
     index: [
         { name: 'idx_chgimp_sugg_change', unique: false, element: 'change' },

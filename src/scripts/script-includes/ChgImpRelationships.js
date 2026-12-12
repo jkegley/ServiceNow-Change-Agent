@@ -67,6 +67,7 @@ ChgImpRelationships.prototype = {
         if (['pending_validation', 'validated'].indexOf(cand.getValue('state')) === -1)
             return 'Candidate is ' + cand.getValue('state');
         cand.setValue('validated_on', new GlideDateTime());
+        cand.setValue('decided_by', gs.getUserID());
         if (note) cand.setValue('decision_note', note);
         cand.setValue('state', 'validated');
 
@@ -85,6 +86,7 @@ ChgImpRelationships.prototype = {
     reject: function (cand, note) {
         cand.setValue('state', 'rejected');
         cand.setValue('validated_on', new GlideDateTime());
+        cand.setValue('decided_by', gs.getUserID());
         cand.setValue('decision_note', note || '');
         cand.update();
         return 'Rejected';

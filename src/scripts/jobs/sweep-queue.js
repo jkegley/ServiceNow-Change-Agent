@@ -1,4 +1,4 @@
-// Safety net: if the assess flow is inactive or a run died, nothing waits forever.
+// Safety net: if an assess event was lost or a run died, nothing waits forever.
 (function () {
     var C = x_312586_chgimp.ChgImpConfig;
     var engine = new x_312586_chgimp.ChgImpEngine();
@@ -30,5 +30,5 @@
         engine.processNow(q.getUniqueValue());
         n++;
     }
-    if (n) gs.warn('[ChgImp] Sweeper processed ' + n + ' queued assessment(s). Check that the "Change Impact - Assess" flow is active.');
+    if (n) gs.warn('[ChgImp] Sweeper processed ' + n + ' queued assessment(s). Check the event queue and the "ChgImp - Run impact assessment" script action.');
 })();

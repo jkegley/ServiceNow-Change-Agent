@@ -16,6 +16,18 @@ export const aclAssessmentRead = Acl({
     roles: [USER], script: followChangeRead,
     description: 'Readers of the change can read its assessments.',
 })
+export const aclAssessmentApproverRead = Acl({
+    $id: Now.ID['acl-assessment-approver-read'], type: 'record', table: 'x_312586_chgimp_assessment', operation: 'read',
+    script: `answer = (function () {
+    var a = new GlideRecord('sysapproval_approver');
+    a.addQuery('document_id', current.getUniqueValue());
+    a.addQuery('approver', gs.getUserID());
+    a.setLimit(1);
+    a.query();
+    return a.hasNext();
+})();`,
+    description: 'Impact approvers can read the assessment they are asked to approve, without the app role.',
+})
 export const aclAssessmentWrite = Acl({
     $id: Now.ID['acl-assessment-write'], type: 'record', table: 'x_312586_chgimp_assessment', operation: 'write', roles: [ADMIN],
 })

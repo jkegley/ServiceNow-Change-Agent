@@ -5,6 +5,10 @@ declare global {
         namespace Internal {
             interface Keys extends KeysRegistry {
                 explicit: {
+                    'acl-assessment-approver-read': {
+                        table: 'sys_security_acl'
+                        id: '1262db3b1c7b49a1b1e245f581c129e2'
+                    }
                     'acl-assessment-create': {
                         table: 'sys_security_acl'
                         id: '21e98a81bf0644e886f964b5a8468ff7'
@@ -141,6 +145,10 @@ declare global {
                         table: 'sys_script'
                         id: '0950bbde6cab4e8f8c742d20e1b3c164'
                     }
+                    'br-impact-approver-decided': {
+                        table: 'sys_script'
+                        id: '322622ac48bd4a28814cdceac8b14ffb'
+                    }
                     'br-queue-on-assess': {
                         table: 'sys_script'
                         id: '7a9ba213fec34265bc9b282a5255a8fd'
@@ -169,6 +177,18 @@ declare global {
                         table: 'sys_script'
                         id: 'aac657f7e3c9491a9f6031cd5abd115c'
                     }
+                    'br-withdraw-impact-approvals': {
+                        table: 'sys_script'
+                        id: 'c7125d9af7d14b7694ccffa96636e6d9'
+                    }
+                    'event-assess': {
+                        table: 'sysevent_register'
+                        id: '3a3b0254f7ae4bc19d8a10e91d0fbbb6'
+                    }
+                    'event-impact-approval': {
+                        table: 'sysevent_register'
+                        id: '3be88a81edbe4c56bc4466cbe03a7510'
+                    }
                     'event-rel-digest': {
                         table: 'sysevent_register'
                         id: '343e3638b10946f194bd7f63a94a432f'
@@ -176,26 +196,32 @@ declare global {
                     'flow-assess': {
                         table: 'sys_hub_flow'
                         id: '48f36d7937684549a2390284b034bbd8'
+                        deleted: true
                     }
                     'flow-assess-apply': {
                         table: 'sys_hub_action_instance_v2'
                         id: '21ba5c72a38443cab5a818debf9a9b84'
+                        deleted: true
                     }
                     'flow-assess-if-llm': {
                         table: 'sys_hub_flow_logic_instance_v2'
                         id: '03157885ed584d80bbf5fca49b4fe576'
+                        deleted: true
                     }
                     'flow-assess-llm': {
                         table: 'sys_hub_action_instance_v2'
                         id: 'cbcac31531d443f68449a1af5b5c403c'
+                        deleted: true
                     }
                     'flow-assess-prepare': {
                         table: 'sys_hub_action_instance_v2'
                         id: '411c7d8086344b2fa001a8f92613aac3'
+                        deleted: true
                     }
                     'flow-assess-trigger': {
                         table: 'sys_hub_trigger_instance_v2'
                         id: '878db9b37c074ae9b253d1f82d325977'
+                        deleted: true
                     }
                     'job-build-catalog': {
                         table: 'sysauto_script'
@@ -256,6 +282,10 @@ declare global {
                     'mod-properties': {
                         table: 'sys_app_module'
                         id: '9d6ecff1bd4a401d91f652be176ecf5c'
+                    }
+                    'notif-impact-approval': {
+                        table: 'sysevent_email_action'
+                        id: '35b58e3eb4ed43bd8210f17df791da12'
                     }
                     'notif-rel-digest': {
                         table: 'sysevent_email_action'
@@ -353,9 +383,17 @@ declare global {
                         table: 'sys_ui_related_list_entry'
                         id: 'c440c3e5936c45719da76cf4e952af6c'
                     }
+                    'rl-change-impact-approvals': {
+                        table: 'sys_ui_related_list_entry'
+                        id: 'd3770d987ff8424cbfdc622732974a75'
+                    }
                     'rl-change-suggestions': {
                         table: 'sys_ui_related_list_entry'
                         id: 'dbdbf8d3add84898942b325647e2af53'
+                    }
+                    'sa-run-assessment': {
+                        table: 'sysevent_script_action'
+                        id: 'cf57d28a91af4691bdf230408d09f8ea'
                     }
                     'si-ChgImpApprovals': {
                         table: 'sys_script_include'
@@ -373,6 +411,10 @@ declare global {
                         table: 'sys_script_include'
                         id: '889c157be978411b865ad2d16f5b5b4c'
                     }
+                    'si-ChgImpGates': {
+                        table: 'sys_script_include'
+                        id: '4ff0357f0f264f9ab659941a2d6de4d8'
+                    }
                     'si-ChgImpLLMProvider': {
                         table: 'sys_script_include'
                         id: '815200c21c6f468598422bdd70f75de8'
@@ -388,6 +430,18 @@ declare global {
                     'si-ChgImpServiceResolver': {
                         table: 'sys_script_include'
                         id: '2e75785199e94458838a57237cb3ae6d'
+                    }
+                    'tc-cross-team-answered': {
+                        table: 'sttrm_transition_condition'
+                        id: 'b8fd22f4f88c42c7b3f024148553186e'
+                    }
+                    'tc-impact-approved': {
+                        table: 'sttrm_transition_condition'
+                        id: '63b0577629f441ea9c6606761769b646'
+                    }
+                    'tc-impact-decided': {
+                        table: 'sttrm_transition_condition'
+                        id: '08fecbff272d46f3bb43750feaee152f'
                     }
                     'ua-confirm': {
                         table: 'sys_ui_action'
@@ -608,6 +662,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '0818f702677c45c9b9892cc62da26dcd'
+                        key: {
+                            name: 'sysapproval_approver'
+                            element: 'x_312586_chgimp_services'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: '0875c27aece141f1ae7ddf7d6e9f2b9d'
                         key: {
@@ -813,6 +875,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: '1456128f740240ed9755297cb5087948'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '216eb0893efd47a4acaf3ecfb2daf867'
@@ -960,6 +1023,28 @@ declare global {
                         key: {
                             category: 'x_312586_chgimp_assessment'
                             prefix: 'CIA'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '1d638c1e533a404cae3819f680ab758f'
+                        key: {
+                            sys_ui_section: {
+                                id: '29a311f2fe4e4ae8984d1466eea3364d'
+                                key: {
+                                    name: 'x_312586_chgimp_suggestion'
+                                    caption: 'Trace'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: '.end_split'
+                            position: '4'
                         }
                     },
                     {
@@ -1311,6 +1396,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: '32517279c93f42839e81a2326ff47d82'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '29a311f2fe4e4ae8984d1466eea3364d'
@@ -1358,6 +1444,15 @@ declare global {
                         key: {
                             name: 'x_312586_chgimp_prompt'
                             element: 'system_prompt'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '32e92e417069458a85ff56551ce814e3'
+                        key: {
+                            name: 'sysapproval_approver'
+                            element: 'x_312586_chgimp_change'
+                            language: 'en'
                         }
                     },
                     {
@@ -1606,6 +1701,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: '3f7a3e95ed424e298c76a4c3827e76d7'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '216eb0893efd47a4acaf3ecfb2daf867'
@@ -1645,6 +1741,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: '40f0e364b5c843f4acbbab66cf4efd33'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '216eb0893efd47a4acaf3ecfb2daf867'
@@ -1673,6 +1770,36 @@ declare global {
                             value: 'dismissed'
                             language: 'en'
                             dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '41499b39840443749e8c4a7f8e99c0e7'
+                        key: {
+                            name: 'sysapproval_approver'
+                            element: 'x_312586_chgimp_change'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '41e78c0fe75b4a2e9470c31caa6e4c42'
+                        key: {
+                            sys_ui_section: {
+                                id: '216eb0893efd47a4acaf3ecfb2daf867'
+                                key: {
+                                    name: 'x_312586_chgimp_rel_candidate'
+                                    caption: 'Relationship to validate'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'decided_by'
+                            position: '10'
                         }
                     },
                     {
@@ -1714,6 +1841,15 @@ declare global {
                             value: 'superseded'
                             language: 'en'
                             dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '44aaa3be338345bca3d69cfd6a080bac'
+                        key: {
+                            name: 'sysapproval_approver'
+                            element: 'NULL'
+                            language: 'en'
                         }
                     },
                     {
@@ -1792,6 +1928,28 @@ declare global {
                         key: {
                             name: 'x_312586_chgimp_svc_catalog'
                             element: 'service_count'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '4705104aaad74f59922c3eda126f4ff9'
+                        key: {
+                            sys_ui_section: {
+                                id: '29a311f2fe4e4ae8984d1466eea3364d'
+                                key: {
+                                    name: 'x_312586_chgimp_suggestion'
+                                    caption: 'Trace'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'rel_candidate'
+                            position: '3'
                         }
                     },
                     {
@@ -2037,6 +2195,28 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: '5001579f16ad4c98ba2493e90be0adad'
+                        key: {
+                            sys_ui_section: {
+                                id: '216eb0893efd47a4acaf3ecfb2daf867'
+                                key: {
+                                    name: 'x_312586_chgimp_rel_candidate'
+                                    caption: 'Relationship to validate'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'last_notified'
+                            position: '12'
+                        }
+                    },
+                    {
                         table: 'sys_index'
                         id: '5017d7a100ba427395f960d4f278a652'
                         key: {
@@ -2081,6 +2261,7 @@ declare global {
                     {
                         table: 'sys_documentation'
                         id: '5141cdd1591b486ca11f157d0eb81a23'
+                        deleted: true
                         key: {
                             name: 'x_312586_chgimp_suggestion'
                             element: 'approval'
@@ -2141,6 +2322,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: '53079e1382664ab09bd28e13b00d0f04'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '216eb0893efd47a4acaf3ecfb2daf867'
@@ -2233,6 +2415,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: '5682422eba3843e9b6048ccef24c6cf1'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '29a311f2fe4e4ae8984d1466eea3364d'
@@ -2686,6 +2869,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: '6ba6ea1f17c24cb7a7262ec145023a7c'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '216eb0893efd47a4acaf3ecfb2daf867'
@@ -2796,6 +2980,28 @@ declare global {
                             }
                             element: 'notes'
                             position: '6'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '712acbc21d5c4dc3bb96e07345a9b35b'
+                        key: {
+                            sys_ui_section: {
+                                id: '216eb0893efd47a4acaf3ecfb2daf867'
+                                key: {
+                                    name: 'x_312586_chgimp_rel_candidate'
+                                    caption: 'Relationship to validate'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'validated_on'
+                            position: '11'
                         }
                     },
                     {
@@ -3074,6 +3280,28 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: '7f1b146f2e0b47d39b12a33664fff9bc'
+                        key: {
+                            sys_ui_section: {
+                                id: '216eb0893efd47a4acaf3ecfb2daf867'
+                                key: {
+                                    name: 'x_312586_chgimp_rel_candidate'
+                                    caption: 'Relationship to validate'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'origin_changes'
+                            position: '15'
+                        }
+                    },
+                    {
                         table: 'sys_choice'
                         id: '7f8d85a9641c4873b5dfc64c747b5802'
                         key: {
@@ -3082,6 +3310,14 @@ declare global {
                             value: 'data'
                             language: 'en'
                             dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '7fa5c885c5ce4cb9beded094932aec85'
+                        key: {
+                            name: 'sysapproval_approver'
+                            element: 'x_312586_chgimp_group'
                         }
                     },
                     {
@@ -3163,6 +3399,36 @@ declare global {
                             id: '2f8432eaa8fe451e860e724ce1d59d35'
                             table: 'var__m_sys_hub_action_output_2f8432eaa8fe451e860e724ce1d59d35'
                             field: 'error'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '844266c4df0e4b7990977e82549bfcc7'
+                        key: {
+                            sys_ui_section: {
+                                id: '216eb0893efd47a4acaf3ecfb2daf867'
+                                key: {
+                                    name: 'x_312586_chgimp_rel_candidate'
+                                    caption: 'Relationship to validate'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'error_message'
+                            position: '17'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '845a2459c8314628a6c8d0b0b7f4f197'
+                        key: {
+                            name: 'x_312586_chgimp_rel_candidate'
+                            element: 'decided_by'
                         }
                     },
                     {
@@ -3458,11 +3724,42 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: '905340de15f04237bc888739187f79cc'
+                        key: {
+                            name: 'sysapproval_approver'
+                            element: 'x_312586_chgimp_services'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '90cc9d413e984cf9b37627a96f52beae'
                         key: {
                             name: 'x_312586_chgimp_assessment'
                             element: 'request_payload'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '90eb3f93ecec4a6d8d7d97dccaf5d82c'
+                        key: {
+                            sys_ui_section: {
+                                id: '216eb0893efd47a4acaf3ecfb2daf867'
+                                key: {
+                                    name: 'x_312586_chgimp_rel_candidate'
+                                    caption: 'Relationship to validate'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'decision_note'
+                            position: '16'
                         }
                     },
                     {
@@ -3684,6 +3981,13 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_db_object'
+                        id: '9c5dd770083c4ffdb8fc88bdccbf0981'
+                        key: {
+                            name: 'sysapproval_approver'
+                        }
+                    },
+                    {
                         table: 'sys_choice'
                         id: '9ca865d768ea4533a4a3998d2872b70a'
                         key: {
@@ -3700,6 +4004,13 @@ declare global {
                         key: {
                             name: 'x_312586_chgimp_suggestion'
                             element: 'decided_on'
+                        }
+                    },
+                    {
+                        table: 'ua_table_licensing_config'
+                        id: '9d5370f4434d4e82841e100ae154232d'
+                        key: {
+                            name: 'sysapproval_approver'
                         }
                     },
                     {
@@ -3899,6 +4210,7 @@ declare global {
                     {
                         table: 'sys_dictionary'
                         id: 'a897ff8c53be4736a44a8e6bcb3ce8b4'
+                        deleted: true
                         key: {
                             name: 'x_312586_chgimp_suggestion'
                             element: 'approval'
@@ -4308,6 +4620,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: 'c04ccb8cb44f43278243c50d767b9aee'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '216eb0893efd47a4acaf3ecfb2daf867'
@@ -4447,6 +4760,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: 'c5f5fd8d509349a0a88b03daca164695'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '216eb0893efd47a4acaf3ecfb2daf867'
@@ -4534,6 +4848,15 @@ declare global {
                             }
                             element: 'reused_from'
                             position: '13'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'c97497e9a87b43438e5aa8fb9a5ac8f2'
+                        key: {
+                            name: 'x_312586_chgimp_rel_candidate'
+                            element: 'decided_by'
+                            language: 'en'
                         }
                     },
                     {
@@ -4817,6 +5140,37 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: 'd79cae0486814edfb6cad8e597b158e0'
+                        key: {
+                            sys_ui_section: {
+                                id: '29a311f2fe4e4ae8984d1466eea3364d'
+                                key: {
+                                    name: 'x_312586_chgimp_suggestion'
+                                    caption: 'Trace'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: '.split'
+                            position: '2'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'd86f0b54919d41a696b2aa6044043639'
+                        key: {
+                            name: 'sysapproval_approver'
+                            element: 'x_312586_chgimp_group'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_ui_form_section'
                         id: 'd8d9ed9fe2be4fc5bcdc038544fe8aba'
                         key: {
@@ -4988,6 +5342,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: 'e0095ca962cc493b9b535b7920330938'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '29a311f2fe4e4ae8984d1466eea3364d'
@@ -5459,6 +5814,28 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: 'f45d4260923d468db9d908050dd831f8'
+                        key: {
+                            sys_ui_section: {
+                                id: '216eb0893efd47a4acaf3ecfb2daf867'
+                                key: {
+                                    name: 'x_312586_chgimp_rel_candidate'
+                                    caption: 'Relationship to validate'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: '.end_split'
+                            position: '14'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: 'f484c3dc8c404b17a7d45a8ed5999049'
                         key: {
@@ -5487,6 +5864,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: 'f50f1ce7d9274f2a83bf36b1c31a3fc0'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '29a311f2fe4e4ae8984d1466eea3364d'
@@ -5528,6 +5906,28 @@ declare global {
                         key: {
                             name: 'x_312586_chgimp_suggestion'
                             element: 'change'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: 'f6cd320ef7ec4c85b13aeb49f7e2602f'
+                        key: {
+                            sys_ui_section: {
+                                id: '216eb0893efd47a4acaf3ecfb2daf867'
+                                key: {
+                                    name: 'x_312586_chgimp_rel_candidate'
+                                    caption: 'Relationship to validate'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'cmdb_relationship'
+                            position: '13'
                         }
                     },
                     {

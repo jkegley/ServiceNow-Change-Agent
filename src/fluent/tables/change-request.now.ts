@@ -3,7 +3,7 @@ import { ChoiceColumn, Table } from '@servicenow/sdk/core'
 /**
  * The only customization on change_request: one scoped field asking the
  * submitter whether the change touches interfaces, shared data or another
- * team's process. Required on normal changes before Assess (business rule);
+ * team's process. Required on normal changes before Assess (change model transition condition);
  * the agent challenges the answer when the plan contradicts it.
  */
 export const change_request = Table({

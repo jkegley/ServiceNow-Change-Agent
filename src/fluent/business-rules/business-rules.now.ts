@@ -5,19 +5,20 @@ import { BusinessRule } from '@servicenow/sdk/core'
 
 export const brRequireCrossTeam = BusinessRule({
     $id: Now.ID['br-require-cross-team'],
-    name: 'ChgImp - Require cross-team answer before Assess',
+    name: 'ChgImp - Require cross-team answer',
     table: 'change_request',
     when: 'before',
     action: ['update'],
     order: 50,
     filterCondition: 'type=normal^stateCHANGESTO-4',
+    active: false, // superseded by change-model transition conditions (src/fluent/change-model)
     script: Now.include('../../scripts/business-rules/require-cross-team.js'),
     description: 'Normal changes must answer "Touches another team?" before entering Assess.',
 })
 
 export const brQueueOnAssess = BusinessRule({
     $id: Now.ID['br-queue-on-assess'],
-    name: 'ChgImp - Queue assessment on Assess',
+    name: 'ChgImp - Queue on Assess',
     table: 'change_request',
     when: 'after',
     action: ['update'],
@@ -29,7 +30,7 @@ export const brQueueOnAssess = BusinessRule({
 
 export const brRequeueOnEdit = BusinessRule({
     $id: Now.ID['br-requeue-on-edit'],
-    name: 'ChgImp - Requeue when plan changes in Assess',
+    name: 'ChgImp - Requeue on plan edit',
     table: 'change_request',
     when: 'after',
     action: ['update'],
@@ -42,19 +43,20 @@ export const brRequeueOnEdit = BusinessRule({
 
 export const brGateAuthorize = BusinessRule({
     $id: Now.ID['br-gate-authorize'],
-    name: 'ChgImp - Gate Authorize on open suggestions',
+    name: 'ChgImp - Gate Authorize',
     table: 'change_request',
     when: 'before',
     action: ['update'],
     order: 60,
     filterCondition: 'type=normal^stateCHANGESTO-3',
+    active: false, // superseded by change-model transition conditions (src/fluent/change-model)
     script: Now.include('../../scripts/business-rules/gate-authorize.js'),
     description: 'Phase 2: blocks Authorize while suggestions await owner decision or the plan was judged insufficient. Never blocks on AI errors.',
 })
 
 export const brRequestApprovals = BusinessRule({
     $id: Now.ID['br-request-approvals'],
-    name: 'ChgImp - Request impacted-service approvals',
+    name: 'ChgImp - Request impact approvals',
     table: 'change_request',
     when: 'after',
     action: ['update'],
@@ -66,21 +68,34 @@ export const brRequestApprovals = BusinessRule({
 
 export const brGateScheduled = BusinessRule({
     $id: Now.ID['br-gate-scheduled'],
-    name: 'ChgImp - Gate Scheduled on impact approvals',
+    name: 'ChgImp - Gate Scheduled',
     table: 'change_request',
     when: 'before',
     action: ['update'],
     order: 60,
     filterCondition: 'type=normal^stateCHANGESFROM-3^stateCHANGESTO-2',
+    active: false, // superseded by change-model transition conditions (src/fluent/change-model)
     script: Now.include('../../scripts/business-rules/gate-scheduled.js'),
     description: 'Phase 2: holds the change in Authorize until impacted-service group approvals are approved.',
+})
+
+export const brWithdrawImpactApprovals = BusinessRule({
+    $id: Now.ID['br-withdraw-impact-approvals'],
+    name: 'ChgImp - Withdraw impact approvals',
+    table: 'change_request',
+    when: 'after',
+    action: ['update'],
+    order: 230,
+    filterCondition: 'activeCHANGESTOfalse^NQstateCHANGESFROM-3^stateIN-5,-4',
+    script: Now.include('../../scripts/business-rules/withdraw-impact-approvals.js'),
+    description: 'Cancelled or closed change, or back from Authorize to New/Assess: pending impact approvals become No longer required.',
 })
 
 // ---------------------------------------------------------------- task_ci
 
 export const brRequeueOnCi = BusinessRule({
     $id: Now.ID['br-requeue-on-ci'],
-    name: 'ChgImp - Requeue when affected CIs change',
+    name: 'ChgImp - Requeue on CI change',
     table: 'task_ci',
     when: 'after',
     action: ['insert', 'delete'],
@@ -119,12 +134,25 @@ export const brSuggestionAfterDecision = BusinessRule({
 
 export const brGroupApprovalDecided = BusinessRule({
     $id: Now.ID['br-group-approval-decided'],
-    name: 'ChgImp - Impact group approval decided',
+    name: 'ChgImp - Impact approval decided',
     table: 'sysapproval_group',
     when: 'after',
     action: ['update'],
     order: 200,
     filterCondition: 'approvalVALCHANGES^approvalINapproved,rejected',
+    active: false, // superseded by brImpactApproverDecided (approvals moved off the change)
     script: Now.include('../../scripts/business-rules/group-approval-decided.js'),
     description: 'Phase 2: advances the change to Scheduled when all of the app\'s group approvals are approved; notes rejections.',
+})
+
+export const brImpactApproverDecided = BusinessRule({
+    $id: Now.ID['br-impact-approver-decided'],
+    name: 'ChgImp - Impact approver decided',
+    table: 'sysapproval_approver',
+    when: 'after',
+    action: ['update'],
+    order: 200,
+    filterCondition: 'x_312586_chgimp_changeISNOTEMPTY^stateVALCHANGES^stateINapproved,rejected',
+    script: Now.include('../../scripts/business-rules/impact-approver-decided.js'),
+    description: 'Phase 2: first decision in an impacted group settles it; advances the change to Scheduled when every group has approved.',
 })

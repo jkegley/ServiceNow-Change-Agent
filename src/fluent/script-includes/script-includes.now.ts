@@ -2,7 +2,8 @@ import '@servicenow/sdk/global'
 import { ScriptInclude } from '@servicenow/sdk/core'
 
 // Server logic lives in plain Class.create() files under src/scripts so it
-// reads like any other script include on the instance. All are scope-private.
+// reads like any other script include on the instance. All are scope-private
+// except ChgImpGates.
 
 export const ChgImpConfig = ScriptInclude({
     $id: Now.ID['si-ChgImpConfig'],
@@ -66,4 +67,13 @@ export const ChgImpApprovals = ScriptInclude({
     description: 'Phase 2: impacted-service group approvals and the Authorize gates.',
     script: Now.include('../../scripts/script-includes/ChgImpApprovals.js'),
     accessibleFrom: 'package_private',
+})
+
+// Public: called from Change Model transition conditions, which run in global.
+export const ChgImpGates = ScriptInclude({
+    $id: Now.ID['si-ChgImpGates'],
+    name: 'ChgImpGates',
+    description: 'State-gate checks used by Normal change model transition conditions.',
+    script: Now.include('../../scripts/script-includes/ChgImpGates.js'),
+    accessibleFrom: 'public',
 })

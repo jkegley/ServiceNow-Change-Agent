@@ -3,7 +3,18 @@
     var chg = current.change.getRefRecord();
     if (!chg || !chg.isValidRecord()) return;
 
-    if (st === 'confirmed') new x_312586_chgimp.ChgImpRelationships().upsertFromSuggestion(current);
+    if (st === 'confirmed') {
+        var candId = new x_312586_chgimp.ChgImpRelationships().upsertFromSuggestion(current);
+        if (candId) {
+            // After rule: link back on a fresh record, without re-running decision rules.
+            var s = new GlideRecord(current.getTableName());
+            if (s.get(current.getUniqueValue())) {
+                s.setValue('rel_candidate', candId);
+                s.setWorkflow(false);
+                s.update();
+            }
+        }
+    }
 
     chg.work_notes = '[Change Impact Agent] ' + gs.getUserDisplayName() + ' ' + st + ' impact on ' +
         current.getDisplayValue('impacted_service') +
