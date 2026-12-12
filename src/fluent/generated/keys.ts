@@ -2257,6 +2257,7 @@ declare global {
                     {
                         table: 'sys_documentation'
                         id: '5141cdd1591b486ca11f157d0eb81a23'
+                        deleted: true
                         key: {
                             name: 'x_312586_chgimp_suggestion'
                             element: 'approval'
@@ -4205,6 +4206,7 @@ declare global {
                     {
                         table: 'sys_dictionary'
                         id: 'a897ff8c53be4736a44a8e6bcb3ce8b4'
+                        deleted: true
                         key: {
                             name: 'x_312586_chgimp_suggestion'
                             element: 'approval'

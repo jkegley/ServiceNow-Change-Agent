@@ -62,7 +62,9 @@ Gates are additive transition conditions on the OOB Normal change model (`src/fl
 
 ## Post-install setup
 
-1. **Connection & Credential alias.** Open *Connections & Credentials > Connection & Credential Aliases > Change Impact Agent - LLM* and complete the wizard: base URL `https://api.anthropic.com` (or the InfoSec-approved endpoint) and the API key. The key lives only in the `api_key_credentials` record.
+1. **Connection & Credential alias.** Open *Connections & Credentials > Connection & Credential Aliases > Change Impact Agent - LLM*, click **Create New Connection & Credential**, and set the base URL to `https://api.anthropic.com` (or the InfoSec-approved endpoint).
+   - **Then open the credential and enter the key there.** Go to *Connections & Credentials > Credentials > Change Impact Agent - LLM Key* and paste a Claude Console API key (`sk-ant-api…`) into **API Key**. On the test PDI, a key typed into the alias form was not saved to the credential. Assessments then fail with "has no API key" and route to CAB.
+   - The key lives only in that `api_key_credentials` record. The app reads it through `sn_cc.ConnectionInfoProvider` and never needs table access to credentials, so if a script ever triggers an automatic cross-scope grant on `api_key_credentials`, delete the grant.
 2. **Switch provider.** Set `x_312586_chgimp.llm.provider` to `anthropic`. It ships as `mock`, a deterministic heuristic, so you can exercise the full pipeline without an external call.
 3. **Scope the candidate catalog.** Set `x_312586_chgimp.catalog.service_query` (default `operational_status=1`) to your application services. Then run the job *Change Impact - Rebuild candidate service catalog*.
 4. **Phase 2.** Set `x_312586_chgimp.phase` to `2` once the Phase 1 gate is met.
@@ -79,7 +81,9 @@ Property values in the source are install defaults: re-installing the app resets
 - **Timeout and retry:** 60 s timeout and one retry on timeout, 429 or 5xx.
 - **No temperature:** the design asks for a low temperature, but current models reject sampling parameters. Determinism comes from the schema, low effort and the validator instead.
 
-The design names a REST step. Custom Fluent actions only offer script, record and log steps, so the call happens in a script step inside the *Assess Change Impact* action. It is still a single action, so the swap point is the same.
+The design names a Flow Designer REST step. The call runs in script instead (`RESTMessageV2` inside `ChgImpLLMProvider`), started by the *ChgImp - Run impact assessment* Script Action. The provider is still the single swap point. The Flow Designer flow was dropped because custom-action snapshots would not republish on the PDI.
+
+**Cost.** A typical assessment uses about 4k input and 300 output tokens on `claude-opus-5-5`, roughly $0.02. An unchanged input hash reuses the last result, so re-saving a change makes no call.
 
 ## Deploying
 
