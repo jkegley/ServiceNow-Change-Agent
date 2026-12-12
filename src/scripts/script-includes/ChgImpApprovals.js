@@ -31,10 +31,21 @@ ChgImpApprovals.prototype = {
         s.addQuery('state', 'IN', 'confirmed,auto_routed');
         s.query();
         var missingGroup = [];
+        var emptyGroup = [];
+        var ownGroup = chg.getValue('assignment_group');
+        var memberCache = {};
         while (s.next()) {
             var group = s.getValue('support_group');
             if (!group) {
                 missingGroup.push(s.getDisplayValue('impacted_service'));
+                continue;
+            }
+            // The implementing group already gave the technical approval.
+            if (group === ownGroup) continue;
+            // An approval nobody can action would hold the change in Authorize forever.
+            if (!(group in memberCache)) memberCache[group] = this._hasActiveMembers(group);
+            if (!memberCache[group]) {
+                emptyGroup.push(s.getDisplayValue('impacted_service') + ' (' + s.getDisplayValue('support_group') + ')');
                 continue;
             }
             if (!groupsDone[group]) {
@@ -62,13 +73,18 @@ ChgImpApprovals.prototype = {
                 s.update();
             }
         }
-        if (added || missingGroup.length) {
-            var note = [];
-            if (added) note.push('[Change Impact Agent] Requested ' + added + ' impacted-service group approval(s).');
+        if (added || missingGroup.length || emptyGroup.length) {
+            var note = ['[Change Impact Agent]'];
+            if (added) note.push('Requested ' + added + ' impacted-service group approval(s).');
             if (missingGroup.length)
                 note.push(
                     'No support group on: ' + missingGroup.join(', ') +
                         ' - the change manager should route these manually.'
+                );
+            if (emptyGroup.length)
+                note.push(
+                    'Support group has no active members: ' + emptyGroup.join(', ') +
+                        ' - no approval requested; the change manager should route these manually.'
                 );
             chg.work_notes = note.join('\n');
             chg.update();
@@ -118,6 +134,15 @@ ChgImpApprovals.prototype = {
             chg.work_notes = '[Change Impact Agent] All impacted-service approvals are in. Moving to Scheduled.';
             chg.update();
         }
+    },
+
+    _hasActiveMembers: function (groupId) {
+        var m = new GlideAggregate('sys_user_grmember');
+        m.addQuery('group', groupId);
+        m.addQuery('user.active', true);
+        m.addAggregate('COUNT');
+        m.query();
+        return m.next() && parseInt(m.getAggregate('COUNT'), 10) > 0;
     },
 
     _isOurs: function (groupApprovalId) {
